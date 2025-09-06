@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Mapa Coroplético México - Tailwind & Leaflet</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        #map {
+            height: 600px;
+            z-index: 0;
+        }
+
+        /* Estilo para los popups Leaflet */
+        .leaflet-popup-content-wrapper {
+            border-radius: 1rem !important;
+            box-shadow: 0 2px 12px rgba(30, 41, 59, 0.08) !important;
+        }
+    </style>
+</head>
+
+<body class="bg-gradient-to-br from-slate-100 to-slate-200 min-h-screen">
+    <!-- Header -->
+    <header class="flex items-center justify-between px-8 py-6 bg-white shadow-lg rounded-b-3xl mb-6">
+        <div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-slate-800 tracking-tight">Mapa Coroplético México</h1>
+            <p class="text-slate-500 font-medium">Distribución de familias por estado</p>
+        </div>
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Flag_of_Mexico.svg/1200px-Flag_of_Mexico.svg.png"
+            class="h-10 w-16 object-cover rounded-md shadow border" alt="Bandera México">
+    </header>
+    <!-- Contenido -->
+    <main class="flex flex-col md:flex-row gap-8 px-8">
+        <!-- Mapa -->
+        <div class="flex-1 bg-white rounded-2xl shadow-2xl p-4">
+            <div id="map" class="rounded-xl overflow-hidden"></div>
+        </div>
+        <!-- Leyenda -->
+        <div class="w-full md:w-64 bg-white rounded-2xl shadow-2xl p-6 flex flex-col items-start">
+            <h2 class="text-lg font-bold text-slate-700 mb-4 flex items-center gap-2">
+                <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2"
+                    viewBox="0 0 24 24">
+                    <path d="M12 20l9-5-9-5-9 5 9 5zm0-10l9-5-9-5-9 5 9 5z"></path>
+                </svg>
+                Leyenda
+            </h2>
+            <div id="leyenda" class="space-y-2 w-full"></div>
+        </div>
+    </main>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        const familiasPorEstado = {
+            "Jalisco": "COLISION",
+            "Nuevo León": "ENFRIADOR",
+            "Ciudad de México": "ESPEJO",
+            "Estado de México": "FILTRO",
+            "Puebla": "ILUMINACION",
+            "Veracruz": "LAMINA",
+            "Chiapas": "MANIJA",
+            // ... agrega más
+        };
+
+        const coloresFamilia = {
+            "COLISION": "#86efac",
+            "ENFRIADOR": "#b6bbc4",
+            "ESPEJO": "#fca5a5",
+            "FILTRO": "#38bdf8",
+            "ILUMINACION": "#c4b5fd",
+            "LAMINA": "#fde68a",
+            "MANIJA": "#a3a3a3",
+            "": "#f1f5f9"
+        };
+
+        function getColor(familia) {
+            return coloresFamilia[familia] || "#f1f5f9";
+        }
+
+        // Inicializa el mapa
+        var map = L.map('map').setView([23.6345, -102.5528], 5);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        fetch('paises.json')
+            .then(res => res.json())
+            .then(geojson => {
+                L.geoJson(geojson, {
+                    style: function (feature) {
+                        const estado = feature.properties.NAME_1;
+                        const familia = familiasPorEstado[estado] || "";
+                        return {
+                            fillColor: getColor(familia),
+                            weight: 1.2,
+                            opacity: 1,
+                            color: '#64748b',
+                            fillOpacity: 0.85
+                        };
+                    },
+                    onEachFeature: function (feature, layer) {
+                        const estado = feature.properties.NAME_1;
+                        const familia = familiasPorEstado[estado] || "Sin familia";
+                        layer.bindPopup(`
+              <div class="text-base font-semibold text-slate-700 mb-1">${estado}</div>
+              <div class="text-sm text-slate-500">Familia: <span class="font-bold">${familia}</span></div>
+            `);
+                    }
+                }).addTo(map);
+
+                // Leyenda bonita con Tailwind
+                let leyendaHtml = "";
+                Object.entries(coloresFamilia).forEach(([fam, color]) => {
+                    if (fam)
+                        leyendaHtml += `
+              <div class="flex items-center gap-3">
+                <span class="inline-block w-6 h-6 rounded-md border border-slate-200" style="background:${color};"></span>
+                <span class="font-medium text-slate-700">${fam}</span>
+              </div>`;
+                });
+                document.getElementById("leyenda").innerHTML = leyendaHtml;
+            });
+    </script>
+</body>
+
+</html>
